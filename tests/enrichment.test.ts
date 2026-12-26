@@ -4,10 +4,13 @@ import { getEnrichedTranslation, getPronunciationAudio } from "../src/server";
 jest.mock("axios");
 const post = axios.post as jest.Mock;
 const get = axios.get as jest.Mock;
+let port = 5100;
 
 beforeEach(() => {
     process.env.LINGVA_TRANSLATION_PROVIDER = "libretranslate";
     process.env.LINGVA_AUDIO_MODE = "off";
+    process.env.LINGVA_LIBRETRANSLATE_URL = `http://localhost:${++port}`;
+    get.mockResolvedValueOnce({ data: [{code:"en"}, {code:"fr"}] });
     post.mockResolvedValue({ data: { translatedText: "heureux", detectedLanguage: { language: "en" } } });
 });
 
@@ -15,6 +18,7 @@ afterEach(() => {
     delete process.env.LINGVA_TRANSLATION_PROVIDER;
     delete process.env.LINGVA_DICTIONARY_MODE;
     delete process.env.LINGVA_AUDIO_MODE;
+    delete process.env.LINGVA_LIBRETRANSLATE_URL;
     jest.resetAllMocks();
 });
 
@@ -35,7 +39,7 @@ it("does not send sentences to Wiktionary", async () => {
     process.env.LINGVA_DICTIONARY_MODE = "wiktionary";
     const result = await getEnrichedTranslation("en", "fr", "This is a long sentence to translate.");
     expect(result.translation).toBe("heureux");
-    expect(get).not.toHaveBeenCalled();
+    expect(get).toHaveBeenCalledTimes(1);
 });
 
 it("returns the translation when dictionary services are unavailable", async () => {

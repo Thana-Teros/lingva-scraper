@@ -61,7 +61,10 @@ export const getPronunciationAudio = async (lang: LangCode<"target">, text: stri
         wav.writeUInt32LE(wav.length - 8, 4);
         wav.writeUInt32LE(wav.length - 44, 40);
     }
-    const mp3 = await runProcess("lame", ["--quiet", "-m", "m", "-b", "48", "-", "-"], wav, 512 * 1024);
+    const standardPcm = wav.toString("ascii", 36, 40) === "data" && wav.readUInt16LE(20) === 1 && wav.readUInt16LE(22) === 1 && wav.readUInt16LE(34) === 16;
+    const mp3 = standardPcm
+        ? await runProcess("lame", ["--quiet", "-r", "-s", String(wav.readUInt32LE(24) / 1000), "--bitwidth", "16", "-m", "m", "-b", "48", "-", "-"], wav.subarray(44), 512 * 1024)
+        : await runProcess("lame", ["--quiet", "-m", "m", "-b", "48", "-", "-"], wav, 512 * 1024);
     return Array.from(mp3 ?? wav);
 };
 

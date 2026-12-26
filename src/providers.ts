@@ -1,5 +1,5 @@
 import axios from "axios";
-import { isValidCode, LangCode, LanguageType, languageList, mapGoogleCode } from "./utils/language";
+import { isValidCode, LangCode, LanguageType, languageList, mapGoogleCode, replaceExceptedCode } from "./utils/language";
 import { TranslationInfo } from "./utils/interfaces";
 
 export interface TranslationResult {
@@ -19,10 +19,11 @@ export const translationProvider = () => process.env.LINGVA_TRANSLATION_PROVIDER
 const libreUrl = () => (process.env.LINGVA_LIBRETRANSLATE_URL || "http://127.0.0.1:5000").replace(/\/+$/, "");
 
 const toLibreCode = (code: string) => code === "zh_HANT" ? "zt" : code;
-const fromProviderCode = (code: string) => ({ "zh-CN": "zh", "zh-TW": "zh_HANT", zt: "zh_HANT", iw: "he", jw: "jv" }[code] || code);
+const fromProviderCode = (code: string) => ({ "zh-CN": "zh", "zh-TW": "zh_HANT", "zh-Hans": "zh", "zh-Hant": "zh_HANT", "zh-hans": "zh", "zh-hant": "zh_HANT", zt: "zh_HANT", iw: "he", jw: "jv" }[code] || code);
 
 const makeInfo = (source: LangCode<"source">, detected?: string): TranslationInfo => {
-    const detectedSource = detected && fromProviderCode(detected);
+    const mapped = detected && fromProviderCode(detected);
+    const detectedSource = isValidCode(mapped) ? replaceExceptedCode(LanguageType.SOURCE, mapped) : undefined;
     return {
         ...(source === "auto" && isValidCode(detectedSource, LanguageType.SOURCE) ? { detectedSource } : {}),
         pronunciation: {}, definitions: [], examples: [], similar: [], extraTranslations: []
@@ -59,12 +60,19 @@ export const getConfiguredTranslation = async (
             translation = data?.data?.translations?.[0]?.translatedText;
             detected = data?.data?.translations?.[0]?.detectedSourceLanguage;
         } else if (provider === "libretranslate") {
+            const languages = await getAvailableLanguages();
+            if (!languages.source[source] || !languages.target[target])
+                throw new TranslationProviderError("The selected LibreTranslate language is not installed. Download its translation models first.");
             const { data } = await axios.post(`${libreUrl()}/translate`, {
                 q: query, source: toLibreCode(source), target: toLibreCode(target), format: "text",
                 ...(process.env.LINGVA_LIBRETRANSLATE_API_KEY ? { api_key: process.env.LINGVA_LIBRETRANSLATE_API_KEY } : {})
             }, { timeout: 90000, maxRedirects: 0 });
             translation = data?.translatedText;
             detected = data?.detectedLanguage?.language;
+            if (source === "auto" && /\p{L}/u.test(query) && (!detected || data?.detectedLanguage?.confidence === 0))
+                throw new TranslationProviderError("LibreTranslate could not detect the source language. Select the correct installed source language manually.");
+            if (source === "auto" && typeof detected === "string" && !languages.target[fromProviderCode(detected) as LangCode])
+                throw new TranslationProviderError("The detected source language does not have an installed translation model.");
         } else {
             throw new TranslationProviderError("Unknown translation provider. Check LINGVA_TRANSLATION_PROVIDER.");
         }
@@ -99,7 +107,8 @@ export const getAvailableLanguages = async (): Promise<AvailableLanguages> => {
             Object.entries(items).filter(([code]) => codes.has(code))
         );
         const languages = { all: filter(languageList.all), source: filter(languageList.source), target: filter(languageList.target) };
-        if (!Object.keys(languages.target).length) throw new Error("No languages available");
+        if (Object.keys(languages.target).length < 2)
+            throw new TranslationProviderError("LibreTranslate has fewer than two installed languages. Install the missing translation models.");
         cachedLanguages = { url, languages, expires: Date.now() + 60000 };
         return languages;
     } catch (error) {

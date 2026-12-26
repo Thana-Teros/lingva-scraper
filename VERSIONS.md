@@ -1,5 +1,12 @@
 # Versions
 
+## 1.3.1
+
+- Refuse empty/incomplete LibreTranslate language sets and zero-confidence automatic language detection instead of showing unchanged text as a successful translation.
+- Recognize current LibreTranslate Chinese language aliases and preserve valid detected source codes.
+- Encode local PCM speech through LAME's raw-input path when available.
+- Preserve the exact preceding package `archives/lingva-scraper-1.3.0.tgz` (SHA-256 `aad6ee2f09816a0c2a8181636c4711c30bca7ade9767a056b1ef18b22bb7410f`).
+
 ## 1.3.0
 
 - Add server-side eSpeak NG speech synthesis, compressed MP3 output, local Kaikki dictionary indexes, and live English Wiktionary dictionary retrieval.
