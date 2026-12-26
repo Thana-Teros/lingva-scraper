@@ -1,113 +1,132 @@
 <div align="center">
     <img src="img/logo.svg" width="128">
     <h1>Lingva Scraper</h1>
-    <div>
-        <a href="https://travis-ci.com/thedaviddelta/lingva-scraper">
-            <img src="https://travis-ci.com/thedaviddelta/lingva-scraper.svg?branch=main" alt="Travis Build">
-        </a>
-        <a href="https://npmjs.com/package/lingva-scraper">
-            <img alt="NPM Version" src="https://img.shields.io/npm/v/lingva-scraper">
-        </a>
-        <img alt="Commits since latest release" src="https://img.shields.io/github/commits-since/thedaviddelta/lingva-scraper/v1.1.0?color=20B2AA">
-        <a href="./LICENSE">
-            <img src="https://img.shields.io/github/license/thedaviddelta/lingva-scraper" alt="License">
-        </a>
-    </div>
+    <a href="https://github.com/Thana-Teros/lingva-scraper/tree/v1.3.2"><img src="https://img.shields.io/badge/version-1.3.2-20B2AA" alt="Version 1.3.2"></a>
+    <a href="./LICENSE"><img src="https://img.shields.io/github/license/Thana-Teros/lingva-scraper" alt="License"></a>
     <br />
-    Google Translate scraper for <a href="https://github.com/thedaviddelta/lingva-translate" target="_blank">Lingva Translate</a>
+    Translation, pronunciation and dictionary library for <a href="https://github.com/Thana-Teros/lingva-translate">Lingva Translate</a>
     <hr />
 </div>
 
+This fork of [thedaviddelta/lingva-scraper](https://github.com/thedaviddelta/lingva-scraper) retains the original Google scraper API and adds configurable LibreTranslate and Google Cloud Translation Basic providers, local pronunciation synthesis, dictionary enrichment and improved automatic detection of short phrases.
+
 ## Installation
 
-This fork adds two opt-in translation providers while retaining the original scraper API. Set `LINGVA_TRANSLATION_PROVIDER=libretranslate` to use a self-hosted LibreTranslate server (`LINGVA_LIBRETRANSLATE_URL`, default `http://127.0.0.1:5000`, and optional `LINGVA_LIBRETRANSLATE_API_KEY`) or `LINGVA_TRANSLATION_PROVIDER=google-cloud` with `LINGVA_GOOGLE_API_KEY` for the official Google Cloud Translation Basic API.
+The [Lingva Translate Docker image](https://github.com/Thana-Teros/lingva-translate#deployment) already includes the compiled 1.3.2 package and its runtime dependencies. For the full web application, use its Docker deployment instructions.
 
-For Node.js servers, import `getEnrichedTranslation` and `getPronunciationAudio` from `lingva-scraper/dist/server`. Install `espeak-ng` and `lame` for offline audio; select `LINGVA_AUDIO_MODE=local`, `legacy`, or `off`. Select `LINGVA_DICTIONARY_MODE=local` for prepared SQLite indexes, `wiktionary` for live English Wiktionary definitions and lexical metadata, or `off`. Local data is prepared using `python3 scripts/dictionary.py install <directory> <languages>` and looked up under `LINGVA_DICTIONARY_DIR`. Dictionary content is attributed to its Wiktionary entry and distributed under its source license; local source data is extracted by [Kaikki/Wiktextract](https://kaikki.org/dictionary/rawdata.html).
+For a separate Node.js application, build and install the fork from its tagged source. The fork is distributed through GitHub; the npm registry package named `lingva-scraper` is the original upstream package.
 
-`getEnrichedTranslation` complements LibreTranslate's automatic detection with a local [TinyLD](https://github.com/komodojp/tinyld) exact match for unambiguous phrases. The normal LibreTranslate detector handles the other cases.
-
-Use `getTranslation(source, target, query)` to obtain `{ translation, info }` in a single provider operation; `getAvailableLanguages()` returns the installed languages for LibreTranslate. The new providers return automatic language detection when available. Dictionary data and audio from the original Google scraper are unavailable through these translation APIs. Legacy audio is opt-in through `LINGVA_ENABLE_LEGACY_AUDIO=true` and may be rate limited by Google. An unset provider preserves the original package's scraper behavior.
-
-The original npm package is still available. For this fork, download or clone [the source](https://github.com/Thana-Teros/lingva-scraper), run `yarn install --frozen-lockfile`, `yarn build`, then `yarn pack` and install the resulting tarball using npm or Yarn. The Lingva Translate fork already includes the compiled package.
-
-For the original upstream version, install the package using NPM
-
-```shell
-npm i --save lingva-scraper
+```sh
+git clone --branch v1.3.2 https://github.com/Thana-Teros/lingva-scraper.git
+cd lingva-scraper
+yarn install --frozen-lockfile
+yarn build
+yarn pack --filename lingva-scraper-1.3.2.tgz
 ```
 
-Or using Yarn
+Install the resulting tarball in your own project using its absolute path.
 
-```shell
-yarn add lingva-scraper
+```sh
+yarn add file:/absolute/path/lingva-scraper-1.3.2.tgz
 ```
 
-And import it directly using CommonJS
+Alternatively, use `npm install /absolute/path/lingva-scraper-1.3.2.tgz`. Both CommonJS and named ES module imports are supported.
 
-```javascript
-const { getTranslationInfo } = require("lingva-scraper");
-```
+## Configuration
 
-Or with the ES6 syntax
+Configure the following environment variables in the Node.js server before calling the library.
 
-```javascript
-import { getTranslationInfo } from "lingva-scraper";
-```
+| Variable | Standalone default | Description |
+| --- | --- | --- |
+| `LINGVA_TRANSLATION_PROVIDER` | `google-scraper` | `libretranslate` for a LibreTranslate server, `google-cloud` for the official Google Cloud Translation Basic API, or `google-scraper` for the original anonymous Google service. |
+| `LINGVA_LIBRETRANSLATE_URL` | `http://127.0.0.1:5000` | Base URL of a running LibreTranslate service. |
+| `LINGVA_LIBRETRANSLATE_API_KEY` | — | Optional LibreTranslate API key. |
+| `LINGVA_GOOGLE_API_KEY` | — | Required for `google-cloud`. Enable the Translation API in Google Cloud and keep the key on the server. |
+| `LINGVA_AUDIO_MODE` | `local` | `local` (eSpeak NG and LAME), `legacy` (anonymous Google speech) or `off`. |
+| `LINGVA_ENABLE_LEGACY_AUDIO` | — | Set `true` to enable legacy speech with a non-legacy translation provider. Without an explicit audio mode, it selects legacy speech in the server helper. |
+| `LINGVA_DICTIONARY_MODE` | `off` | `local` (prepared SQLite indexes), `wiktionary` (online English Wiktionary) or `off`. |
+| `LINGVA_DICTIONARY_DIR` | `/home/libretranslate/.local/share/lingva-dictionaries` | Directory containing the prepared local indexes. |
 
-The package doesn't provide a default export, but you can alternatively use the wildcard import syntax
+The Lingva Translate Docker image supplies different defaults for the translation and dictionary modes (`libretranslate` and `local`, respectively), starts an integrated LibreTranslate service when required, and prepares models and dictionaries. The standalone library connects to a running translation service; provisioning models belongs to that service.
 
-```javascript
-import * as LingvaScraper from "lingva-scraper";
-```
-
+LibreTranslate uses the installed language list and returns provider errors when translation or automatic language detection fails. Google Cloud requires internet access and is subject to its [pricing and quotas](https://cloud.google.com/translate/pricing). The legacy Google endpoint can be blocked or rate limited. The selected provider handles each request independently, and local audio and dictionary settings can be used with any translation provider.
 
 ## Usage
 
-### Main API
-
-#### Translation text
+### Translation and available languages
 
 ```typescript
-getTranslationText(source: LangCode<"source">, target: LangCode<"target">, query: string): Promise<string | null>
+import { getTranslation, getAvailableLanguages } from "lingva-scraper";
+
+const { translation, info } = await getTranslation("auto", "en", "Bonjour");
+const languages = await getAvailableLanguages();
+
+console.log(translation, info?.detectedSource);
+console.log(languages.source, languages.target);
 ```
 
-Retrieves the translated text given a pair of languages and a query text.
+`getTranslation(source, target, query)` returns a `Promise<TranslationResult>` containing the translated text and optional metadata (`info` can be `null`). Use it for a combined translation and metadata lookup. It throws `TranslationProviderError` on provider failure or invalid input. `getAvailableLanguages()` returns the `all`, `source` and `target` language maps, filtered to the installed LibreTranslate languages when that provider is selected.
+
+The original `getTranslationText` and `getTranslationInfo` methods remain available for compatibility. Calling both separately can trigger two translation operations with the new providers.
 
 ```typescript
-import { getTranslationText } from "lingva-scraper";
+import { getTranslationText, getTranslationInfo, getAudio } from "lingva-scraper";
 
-const translation = await getTranslationText("auto", "es", "win");
+const text = await getTranslationText("auto", "es", "win");
+const details = await getTranslationInfo("zh", "en", "早安");
+const legacyAudio = await getAudio("fr", "Bonjour");
 ```
 
-#### Translation information
+| Function | Return type |
+| --- | --- |
+| `getTranslationText(source, target, query)` | `Promise<string \| null>` |
+| `getTranslationInfo(source, target, query)` | `Promise<TranslationInfo \| null>` |
+| `getAudio(lang, text, isSlow?)` | `Promise<number[] \| null>`; original Google speech helper. |
+
+### Server-side enrichment and speech
+
+Import the Node.js-only helpers from `lingva-scraper/dist/server` to combine translation with pronunciation and dictionary features.
 
 ```typescript
-getTranslationInfo(source: LangCode<"source">, target: LangCode<"target">, query: string): Promise<TranslationInfo | null>
+import { getEnrichedTranslation, getPronunciationAudio } from "lingva-scraper/dist/server";
+
+const { translation, info } = await getEnrichedTranslation("auto", "en", "je t'aime");
+const audio = await getPronunciationAudio("fr", "Bonjour");
+
+console.log(translation, info?.detectedSource, info?.definitions);
 ```
 
-Retrieves the full translation information, optionally including the detected source, typos, pronunciation representations, definitions, examples, similar words or extra translations.
+`getEnrichedTranslation` uses [TinyLD](https://github.com/komodojp/tinyld) to supplement LibreTranslate's detection for unambiguous short phrases, and enriches the result with phonetic pronunciation, definitions, examples, synonyms, alternative translations and source attribution when available. The server helper returns the same `TranslationResult` shape as `getTranslation`.
 
-```typescript
-import { getTranslationInfo } from "lingva-scraper";
+`getPronunciationAudio(lang, text, isSlow?)` returns a serializable audio byte array or `null`. Install [eSpeak NG](https://github.com/espeak-ng/espeak-ng) and LAME for offline speech. Local speech is encoded as MP3 when possible, with WAV as a fallback. Available voices depend on eSpeak NG, and text is limited to 200 characters. Set `isSlow` to `true` for slower pronunciation.
 
-const info = await getTranslationInfo("zh", "en", "早安");
+### Dictionary setup
+
+For local mode on Linux, use Python 3 and the package's `scripts/dictionary.py` installer. For example, from the cloned package directory:
+
+```sh
+export LINGVA_DICTIONARY_DIR="$PWD/dictionaries"
+python3 scripts/dictionary.py install "$LINGVA_DICTIONARY_DIR" en,fr
+export LINGVA_DICTIONARY_MODE=local
 ```
 
-#### Text to speech
+The installer obtains Wiktionary data from [Kaikki/Wiktextract](https://kaikki.org/dictionary/rawdata.html) and creates SQLite indexes. English uses the compact Simple English edition. Supported local languages are `cs,de,el,en,es,fr,id,it,ja,ko,ms,nl,pl,pt,ru,th,tr,vi,zh`. The French dataset is approximately 700 MB compressed. Persist the directory to reuse the indexes across deployments.
 
-```typescript
-getAudio(lang: LangCode<"target">, text: string, isSlow?: boolean): Promise<number[] | null>
+With `LINGVA_DICTIONARY_MODE=wiktionary`, the helper fetches matching short entries from English Wiktionary without local indexes, returning English glosses where available. Both modes include entry source and license information; the dictionary content retains the original license. A frequency of `0` indicates that frequency data is unavailable.
+
+## Development and tests
+
+Use Node.js and Yarn Classic to build and run the provider and enrichment tests.
+
+```sh
+yarn install --frozen-lockfile
+yarn build
+yarn test --runInBand tests/providers.test.ts tests/enrichment.test.ts
 ```
 
-Retrieves an audio buffer in the form of a `Uint8Array`, and represented as a `number[]` in order to be serializable.
+These tests mock remote provider calls. The original live scraper tests depend on anonymous Google endpoints and can fail when those services are blocked. The [Lingva Translate Docker workflow](https://github.com/Thana-Teros/lingva-translate/actions/workflows/docker.yml) also exercises actual LibreTranslate translations, speech and dictionary integration.
 
-```typescript
-import { getAudio } from "lingva-scraper";
-
-const audio = await getAudio("ca", "gerd");
-```
-
-### Utilities
+## Utilities
 
 There are also some utility constants and functions exported in order to ease the use of the package.
 
@@ -178,14 +197,14 @@ const lang = mapLingvaCode(googleLang);
 
 ## Related projects
 
-+ [Lingva Translate](https://github.com/thedaviddelta/lingva-translate) - The web application for which this package was built
++ [Lingva Translate](https://github.com/Thana-Teros/lingva-translate) - The maintained web application that includes this library
 + [SimplyTranslate-Engines](https://codeberg.org/SimpleWeb/SimplyTranslate-Engines) - The backend for SimplyTranslate, which helped to discover some key endpoints
 + [Kainet Scraper](https://github.com/thedaviddelta/kainet-scraper) - A YouTube Music scraper built by the same author with a similar structure
 
 
 ## Contributors
 
-Thanks goes to these wonderful people ([emoji key](https://allcontributors.org/docs/en/emoji-key)):
+Maintained since 2026 by [Thana-Teros](https://github.com/Thana-Teros). Thanks to the original contributors ([emoji key](https://allcontributors.org/docs/en/emoji-key)):
 
 <!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
 <!-- prettier-ignore-start -->
@@ -206,7 +225,10 @@ This project follows the [all-contributors](https://github.com/all-contributors/
 
 ## License
 
-[![](https://www.gnu.org/graphics/gplv3-with-text-136x68.png)](https://www.gnu.org/licenses/agpl-3.0.html)
+[![](https://www.gnu.org/graphics/gplv3-with-text-136x68.png)](https://www.gnu.org/licenses/gpl-3.0.html)
 
-Copyright © 2022 [thedaviddelta](https://github.com/thedaviddelta) & contributors.  
+Copyright © 2026 [Thana-Teros](https://github.com/Thana-Teros) & contributors.
+
+Original copyright © 2022 [thedaviddelta](https://github.com/thedaviddelta) & contributors.
+
 This project is [GNU GPLv3](./LICENSE) licensed.
