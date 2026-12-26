@@ -4,11 +4,12 @@ import { promisify } from "util";
 import path from "path";
 import axios from "axios";
 import cheerio from "cheerio";
+import { detectAll } from "tinyld";
 import { getTranslation } from "./index";
 import { getAudio as legacyAudio } from "./audio";
 import { isValidCode, LangCode, LanguageType, languageList } from "./utils/language";
 import { TranslationInfo } from "./utils/interfaces";
-import { TranslationResult } from "./providers";
+import { TranslationResult, translationProvider } from "./providers";
 
 const exec = promisify(execFile);
 const userAgent = "Lingva-Translate/0.3 (https://github.com/Thana-Teros/lingva-translate)";
@@ -192,13 +193,20 @@ const wiktionaryDictionary = async (source: LangCode, target: LangCode, word: st
     })).filter(group => group.list.length);
     const result: DictionaryDetails = { definitions, examples: unique(examples), similar: unique(Array.from(synonyms.values()).flat()), extraTranslations: extraTranslations.slice(0, 12), ipa, dictionary: { provider: "wiktionary", source: `https://en.wiktionary.org/wiki/${encodeURIComponent(word)}`, license, language: "English" } };
     if (wikiCache.size >= 256) wikiCache.delete(wikiCache.keys().next().value);
-    wikiCache.set(cacheKey, { expires: Date.now() + 300000, result });
+    wikiCache.set(cacheKey, { expires: Date.now() + (pageResponse.status === "fulfilled" ? 300000 : 5000), result });
     return result;
 };
 
 /** Retrieve provider translation plus independently sourced dictionary and IPA data. */
 export const getEnrichedTranslation = async (source: LangCode<"source">, target: LangCode<"target">, query: string): Promise<TranslationResult> => {
-    const result = await getTranslation(source, target, query);
+    // TinyLD has an independent, offline language table. For an unambiguous
+    // exact phrase match, it can avoid a restricted or mistaken native result.
+    // Ambiguous or low-scoring guesses are left to LibreTranslate's detector.
+    const guesses = source === "auto" && translationProvider() === "libretranslate" ? detectAll(query) : [];
+    const certain = guesses.length === 1 && guesses[0].accuracy === 1 && isValidCode(guesses[0].lang, LanguageType.SOURCE)
+        ? guesses[0].lang : undefined;
+    const result = await getTranslation(certain ?? source, target, query);
+    if (certain && result.info) result.info.detectedSource = certain;
     const detected = source === "auto" ? result.info?.detectedSource : source;
     const word = dictionaryWord(query);
     const mode = dictionaryMode();

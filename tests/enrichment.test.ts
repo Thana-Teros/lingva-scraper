@@ -51,3 +51,12 @@ it("returns the translation when dictionary services are unavailable", async () 
 it("allows local audio to be explicitly disabled", async () => {
     expect(await getPronunciationAudio("fr", "bonjour")).toBeNull();
 });
+
+it("detects a short, unambiguous French phrase locally and translates it explicitly", async () => {
+    process.env.LINGVA_DICTIONARY_MODE = "off";
+    post.mockResolvedValue({ data: { translatedText: "i love you" } });
+    const result = await getEnrichedTranslation("auto", "en", "je t'aime");
+    expect(result.translation).toBe("i love you");
+    expect(result.info?.detectedSource).toBe("fr");
+    expect(post).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ source: "fr", target: "en" }), expect.any(Object));
+});

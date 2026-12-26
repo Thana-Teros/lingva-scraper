@@ -1,5 +1,11 @@
 # Versions
 
+## 1.3.2
+
+- Complement LibreTranslate's native autodetection using a local, independent TinyLD exact match for unambiguous short phrases such as `je t'aime`.
+- Retain the native detector for ambiguous and lower-scoring guesses.
+- Preserve the exact 1.3.1 package in `archives/lingva-scraper-1.3.1.tgz`, SHA-256 `57d71e678270c88cd3d8e7405c1fbb6d0047b394beffec2f21f2a7e13aa9e275`.
+
 ## 1.3.1
 
 - Refuse empty/incomplete LibreTranslate language sets and zero-confidence automatic language detection instead of showing unchanged text as a successful translation.
