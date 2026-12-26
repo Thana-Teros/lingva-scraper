@@ -24,7 +24,9 @@ This fork adds two opt-in translation providers while retaining the original scr
 
 Use `getTranslation(source, target, query)` to obtain `{ translation, info }` in a single provider operation; `getAvailableLanguages()` returns the installed languages for LibreTranslate. The new providers return automatic language detection when available. Dictionary data and audio from the original Google scraper are unavailable through these translation APIs. Legacy audio is opt-in through `LINGVA_ENABLE_LEGACY_AUDIO=true` and may be rate limited by Google. An unset provider preserves the original package's scraper behavior.
 
-Just install the package using NPM
+The original npm package is still available. For this fork, download or clone [the source](https://github.com/Thana-Teros/lingva-scraper), run `yarn install --frozen-lockfile`, `yarn build`, then `yarn pack` and install the resulting tarball using npm or Yarn. The Lingva Translate fork already includes the compiled package.
+
+For the original upstream version, install the package using NPM
 
 ```shell
 npm i --save lingva-scraper
