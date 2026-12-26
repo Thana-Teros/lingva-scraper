@@ -1,6 +1,6 @@
 {
   "name": "lingva-scraper",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Google Translate scraper for Lingva Translate",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -31,6 +31,7 @@
   ],
   "files": [
     "dist/**/*",
+    "scripts/dictionary.py",
     "img/logo.svg"
   ],
   "dependencies": {

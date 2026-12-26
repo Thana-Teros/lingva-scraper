@@ -1,5 +1,11 @@
 # Versions
 
+## 1.3.0
+
+- Add server-side eSpeak NG speech synthesis, compressed MP3 output, local Kaikki dictionary indexes, and live English Wiktionary dictionary retrieval.
+- Include pronunciations, definitions, examples, synonyms, dictionary translations and source attribution when available; translation remains available if enrichment fails.
+- Preserve 1.2.0's exact package in `archives/lingva-scraper-1.2.0.tgz`, SHA-256 `1eac98dc148bd06ef9b3e02480851e9c415cde99c940bfe0f248a4c121f5642b`.
+
 ## 1.2.0
 
 - Add LibreTranslate and Google Cloud Translation providers, with a combined translation operation and language discovery.

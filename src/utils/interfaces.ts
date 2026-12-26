@@ -31,4 +31,10 @@ export interface TranslationInfo {
     examples: string[],
     similar: string[],
     extraTranslations: ExtraTranslationsGroup[]
+    dictionary?: {
+        provider: "local" | "wiktionary",
+        source: string,
+        license: string,
+        language: string
+    }
 }
