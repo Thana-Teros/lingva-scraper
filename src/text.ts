@@ -1,6 +1,8 @@
 import cheerio from "cheerio";
 import { mapGoogleCode, LangCode } from "./utils/language";
 import request, { Endpoint } from "./utils/request";
+import { getConfiguredTranslation, translationProvider } from "./providers";
+import { isValidCode, LanguageType } from "./utils/language";
 
 /**
  * Retrieves the translation given a pair of languages and a query
@@ -14,6 +16,9 @@ export const getTranslationText = async (
     target: LangCode<"target">,
     query: string
 ): Promise<string | null> => {
+    if (!isValidCode(source, LanguageType.SOURCE) || !isValidCode(target, LanguageType.TARGET) || !query.trim()) return null;
+    if (translationProvider() !== "google-scraper")
+        return getConfiguredTranslation(source, target, query).then(result => result.translation).catch(() => null);
     const parsedSource = mapGoogleCode(source);
     const parsedTarget = mapGoogleCode(target);
 

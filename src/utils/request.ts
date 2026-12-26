@@ -41,9 +41,13 @@ const request = <T extends EndpointType>(
                 callback: (res: AxiosResponse) => V | undefined
             ): Promise<V | null> => (
                 promise.then(callback)
-                    .catch(() => undefined)
+                    .catch(error => {
+                        if (axios.isAxiosError(error) && [403, 429].includes(error.response?.status || 0))
+                            return null;
+                        return undefined;
+                    })
                     .then(result =>
-                        isEmpty(result) && retry < 3
+                        result !== null && isEmpty(result) && retry < 3
                             ? request(endpoint, retry + 1).with(params).doing(callback)
                             : result ?? null
                     )
@@ -63,6 +67,7 @@ const retrieve = <T extends EndpointType>(endpoint: T, params: Params[T]) => {
             "https://translate.google.com/_/TranslateWebserverUi/data/batchexecute?rpcids=MkEWBc&rt=c",
             body,
             {
+                timeout: 10000,
                 headers: {
                     "User-Agent": new UserAgent().toString(),
                     "Content-Type": "application/x-www-form-urlencoded"
@@ -76,6 +81,7 @@ const retrieve = <T extends EndpointType>(endpoint: T, params: Params[T]) => {
         return axios.get(
             `https://translate.google.com/m?sl=${source}&tl=${target}&q=${query}`,
             {
+                timeout: 10000,
                 headers: {
                     "User-Agent": new UserAgent().toString()
                 }
@@ -88,6 +94,7 @@ const retrieve = <T extends EndpointType>(endpoint: T, params: Params[T]) => {
         return axios.get(
             `https://translate.google.com/translate_tts?tl=${lang}&q=${text}&textlen=${textLength}&speed=${speed}&client=tw-ob`,
             {
+                timeout: 10000,
                 responseType: "arraybuffer",
                 headers: {
                     "User-Agent": new UserAgent().toString()

@@ -1,0 +1,66 @@
+import axios from "axios";
+import { getTranslation, getAvailableLanguages, getAudio } from "../src";
+
+jest.mock("axios");
+const post = axios.post as jest.Mock;
+const get = axios.get as jest.Mock;
+
+afterEach(() => {
+    delete process.env.LINGVA_TRANSLATION_PROVIDER;
+    delete process.env.LINGVA_GOOGLE_API_KEY;
+    delete process.env.LINGVA_LIBRETRANSLATE_URL;
+    delete process.env.LINGVA_LIBRETRANSLATE_API_KEY;
+    jest.resetAllMocks();
+});
+
+it("uses one Google Cloud request with automatic language detection", async () => {
+    process.env.LINGVA_TRANSLATION_PROVIDER = "google-cloud";
+    process.env.LINGVA_GOOGLE_API_KEY = "test-only-key";
+    post.mockResolvedValue({ data: { data: { translations: [{ translatedText: "Bonjour", detectedSourceLanguage: "en" }] } } });
+    const result = await getTranslation("auto", "fr", "Hello");
+    expect(result.translation).toBe("Bonjour");
+    expect(result.info?.detectedSource).toBe("en");
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(post).toHaveBeenCalledWith("https://translation.googleapis.com/language/translate/v2", {
+        q: "Hello", target: "fr", format: "text"
+    }, expect.objectContaining({ headers: { "X-Goog-Api-Key": "test-only-key" }, maxRedirects: 0 }));
+});
+
+it("does not call Google without a configured API key", async () => {
+    process.env.LINGVA_TRANSLATION_PROVIDER = "google-cloud";
+    await expect(getTranslation("en", "fr", "Hello")).rejects.toThrow("API key is missing");
+    expect(post).not.toHaveBeenCalled();
+});
+
+it("uses only the configured LibreTranslate service and maps Traditional Chinese", async () => {
+    process.env.LINGVA_TRANSLATION_PROVIDER = "libretranslate";
+    process.env.LINGVA_LIBRETRANSLATE_URL = "http://localhost:5000/";
+    post.mockResolvedValue({ data: { translatedText: "你好", detectedLanguage: { language: "en" } } });
+    const result = await getTranslation("auto", "zh_HANT", "Hello");
+    expect(result.translation).toBe("你好");
+    expect(result.info?.detectedSource).toBe("en");
+    expect(post).toHaveBeenCalledWith("http://localhost:5000/translate", {
+        q: "Hello", source: "auto", target: "zt", format: "text"
+    }, expect.objectContaining({ maxRedirects: 0 }));
+    expect(await getAudio("en", "Hello")).toBeNull();
+    expect(get).not.toHaveBeenCalled();
+});
+
+it("returns the installed languages with auto detection", async () => {
+    process.env.LINGVA_TRANSLATION_PROVIDER = "libretranslate";
+    process.env.LINGVA_LIBRETRANSLATE_URL = "http://localhost:5001";
+    get.mockResolvedValue({ data: [{ code: "en" }, { code: "fr" }, { code: "zt" }] });
+    const languages = await getAvailableLanguages();
+    expect(Object.keys(languages.source)).toEqual(expect.arrayContaining(["auto", "en", "fr"]));
+    expect(Object.keys(languages.target)).toEqual(expect.arrayContaining(["en", "fr", "zh_HANT"]));
+    expect(languages.target).not.toHaveProperty("de");
+    expect(languages.target).not.toHaveProperty("auto");
+});
+
+it("reports a provider rate limit without retrying or switching providers", async () => {
+    process.env.LINGVA_TRANSLATION_PROVIDER = "libretranslate";
+    (axios.isAxiosError as unknown as jest.Mock).mockReturnValue(true);
+    post.mockRejectedValue({ response: { status: 429 } });
+    await expect(getTranslation("en", "fr", "Hello")).rejects.toThrow("rate limit");
+    expect(post).toHaveBeenCalledTimes(1);
+});

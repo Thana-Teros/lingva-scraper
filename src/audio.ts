@@ -1,5 +1,7 @@
 import { mapGoogleCode, LangCode } from "./utils/language";
 import request, { Endpoint } from "./utils/request";
+import { translationProvider } from "./providers";
+import { isValidCode, LanguageType } from "./utils/language";
 
 /**
  * Retrieves an audio buffer of the given text in the given language
@@ -13,6 +15,8 @@ export const getAudio = async (
     text: string,
     isSlow: boolean = false
 ): Promise<number[] | null> => {
+    if (!isValidCode(lang, LanguageType.TARGET) || !text.trim()) return null;
+    if (translationProvider() !== "google-scraper" && process.env.LINGVA_ENABLE_LEGACY_AUDIO !== "true") return null;
     const parsedLang = mapGoogleCode(lang);
 
     const lastSpace = text.lastIndexOf(" ", 200);

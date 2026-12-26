@@ -17,7 +17,7 @@ export type LangCodeGoogle<T extends LangCode | LangType = LangCode> =
         ? Exclude<LangCode<T>, keyof typeof mappings["request"]> | keyof typeof mappings["response"]
         : Exclude<T, keyof typeof mappings["request"]> | keyof typeof mappings["response"];
 
-const isKeyOf = <T extends object>(obj: T) => (key: keyof any): key is keyof T => key in obj;
+const isKeyOf = <T extends object>(obj: T) => (key: keyof any): key is keyof T => Object.prototype.hasOwnProperty.call(obj, key);
 
 /**
  * Checks if the given code is a valid language code and infers its type correctly

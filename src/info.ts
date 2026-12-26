@@ -3,6 +3,8 @@ import request, { Endpoint } from "./utils/request";
 import * as parse from "./utils/parse";
 import { Boilerplate, Data } from "./utils/types";
 import { TranslationInfo } from "./utils/interfaces";
+import { getConfiguredTranslation, translationProvider } from "./providers";
+import { isValidCode, LanguageType } from "./utils/language";
 
 /**
  * Retrieves the full translation information given a pair of languages and a query
@@ -16,6 +18,9 @@ export const getTranslationInfo = async (
     target: LangCode<"target">,
     query: string
 ): Promise<TranslationInfo | null> => {
+    if (!isValidCode(source, LanguageType.SOURCE) || !isValidCode(target, LanguageType.TARGET) || !query.trim()) return null;
+    if (translationProvider() !== "google-scraper")
+        return getConfiguredTranslation(source, target, query).then(result => result.info).catch(() => null);
     const parsedSource = mapGoogleCode(source);
     const parsedTarget = mapGoogleCode(target);
 

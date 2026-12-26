@@ -20,6 +20,10 @@
 
 ## Installation
 
+This fork adds two opt-in translation providers while retaining the original scraper API. Set `LINGVA_TRANSLATION_PROVIDER=libretranslate` to use a self-hosted LibreTranslate server (`LINGVA_LIBRETRANSLATE_URL`, default `http://127.0.0.1:5000`, and optional `LINGVA_LIBRETRANSLATE_API_KEY`) or `LINGVA_TRANSLATION_PROVIDER=google-cloud` with `LINGVA_GOOGLE_API_KEY` for the official Google Cloud Translation Basic API.
+
+Use `getTranslation(source, target, query)` to obtain `{ translation, info }` in a single provider operation; `getAvailableLanguages()` returns the installed languages for LibreTranslate. The new providers return automatic language detection when available. Dictionary data and audio from the original Google scraper are unavailable through these translation APIs. Legacy audio is opt-in through `LINGVA_ENABLE_LEGACY_AUDIO=true` and may be rate limited by Google. An unset provider preserves the original package's scraper behavior.
+
 Just install the package using NPM
 
 ```shell
