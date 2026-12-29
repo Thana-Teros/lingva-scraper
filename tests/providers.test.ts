@@ -32,6 +32,15 @@ it("does not call Google without a configured API key", async () => {
     expect(post).not.toHaveBeenCalled();
 });
 
+it("allows an explicit provider for one request without changing the configured default", async () => {
+    process.env.LINGVA_TRANSLATION_PROVIDER = "libretranslate";
+    process.env.LINGVA_GOOGLE_API_KEY = "test-only-key";
+    post.mockResolvedValue({ data: { data: { translations: [{ translatedText: "Bonjour" }] } } });
+    expect((await getTranslation("en", "fr", "Hello", "google-cloud")).translation).toBe("Bonjour");
+    expect(process.env.LINGVA_TRANSLATION_PROVIDER).toBe("libretranslate");
+    expect(post).toHaveBeenCalledTimes(1);
+});
+
 it("uses only the configured LibreTranslate service and maps Traditional Chinese", async () => {
     process.env.LINGVA_TRANSLATION_PROVIDER = "libretranslate";
     process.env.LINGVA_LIBRETRANSLATE_URL = "http://localhost:5000/";

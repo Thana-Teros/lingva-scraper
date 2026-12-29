@@ -10,6 +10,12 @@
 
 This fork of [thedaviddelta/lingva-scraper](https://github.com/thedaviddelta/lingva-scraper) retains the original Google scraper API and adds configurable LibreTranslate and Google Cloud Translation Basic providers, local pronunciation synthesis, dictionary enrichment and improved automatic detection of short phrases.
 
+## Integration branch
+
+`integration/balrog57` contains the unreleased 1.4.0-integration.1 package. It restores the legacy Google text path using the `MkEWBc` information RPC and shares the same request for text and metadata. The original upstream endpoint remains unofficial and may become unavailable. The latest stable package remains 1.3.2.
+
+The combined `getTranslation(source, target, query, provider?)` function accepts an explicit provider for one operation, without changing the deployment-level default. Node.js clients can use `getTranslationWithDetection` from `lingva-scraper/dist/server` for translation and automatic detection without dictionary or speech lookups, and `getEnrichedTranslation` with the optional fourth provider argument for full information. See `VERSIONS.md` for the archived package and integration digest.
+
 ## Installation
 
 The [Lingva Translate Docker image](https://github.com/Thana-Teros/lingva-translate#deployment) already includes the compiled 1.3.2 package and its runtime dependencies. For the full web application, use its Docker deployment instructions.

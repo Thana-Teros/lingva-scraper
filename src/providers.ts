@@ -8,7 +8,7 @@ export interface TranslationResult {
 }
 
 export class TranslationProviderError extends Error {
-    constructor(message: string) {
+    constructor(message: string, readonly status?: number) {
         super(message);
         this.name = "TranslationProviderError";
     }
@@ -42,10 +42,10 @@ const providerFailure = (error: unknown): never => {
 export const getConfiguredTranslation = async (
     source: LangCode<"source">,
     target: LangCode<"target">,
-    query: string
+    query: string,
+    provider = translationProvider()
 ): Promise<TranslationResult> => {
     try {
-        const provider = translationProvider();
         let translation: unknown;
         let detected: string | undefined;
 
@@ -60,7 +60,7 @@ export const getConfiguredTranslation = async (
             translation = data?.data?.translations?.[0]?.translatedText;
             detected = data?.data?.translations?.[0]?.detectedSourceLanguage;
         } else if (provider === "libretranslate") {
-            const languages = await getAvailableLanguages();
+            const languages = await getAvailableLanguages(provider);
             if (!languages.source[source] || !languages.target[target])
                 throw new TranslationProviderError("The selected LibreTranslate language is not installed. Download its translation models first.");
             const { data } = await axios.post(`${libreUrl()}/translate`, {
@@ -93,8 +93,10 @@ export type AvailableLanguages = typeof languageList | {
 
 let cachedLanguages: { expires: number; languages: AvailableLanguages; url: string } | undefined;
 
-export const getAvailableLanguages = async (): Promise<AvailableLanguages> => {
-    if (translationProvider() !== "libretranslate") return languageList;
+export const invalidateAvailableLanguages = () => { cachedLanguages = undefined; };
+
+export const getAvailableLanguages = async (provider = translationProvider()): Promise<AvailableLanguages> => {
+    if (provider !== "libretranslate") return languageList;
     const url = libreUrl();
     if (cachedLanguages && cachedLanguages.url === url && cachedLanguages.expires > Date.now())
         return cachedLanguages.languages;

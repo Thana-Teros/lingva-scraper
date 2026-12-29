@@ -1,8 +1,8 @@
-import { translationBody } from "./utils/translationBody";
-import { Data } from "./utils/types";
+import { readTranslationResponse, translationBody } from "./utils/translationBody";
+import { parseTranslationInfo } from "./info";
 import { mapGoogleCode, LangCode } from "./utils/language";
 import request, { Endpoint } from "./utils/request";
-import { getConfiguredTranslation, translationProvider } from "./providers";
+import { getConfiguredTranslation, TranslationProviderError, TranslationResult, translationProvider } from "./providers";
 import { isValidCode, LanguageType } from "./utils/language";
 
 /**
@@ -20,45 +20,43 @@ export const getTranslationText = async (
     if (!isValidCode(source, LanguageType.SOURCE) || !isValidCode(target, LanguageType.TARGET) || !query.trim()) return null;
     if (translationProvider() !== "google-scraper")
         return getConfiguredTranslation(source, target, query).then(result => result.translation).catch(() => null);
-    const parsedSource = mapGoogleCode(source);
-    const parsedTarget = mapGoogleCode(target);
+    return getLegacyGoogleTranslation(source, target, query).then(result => result.translation).catch(() => null);
+};
 
-    const encodedQuery = encodeURIComponent(query);
-
-    if (encodedQuery.length > 7500)
-        return null;
-
-    const body = translationBody(query, parsedSource, parsedTarget);
+/** Translate through the historical Google RPC explicitly, without altering the configured provider. */
+export const getLegacyGoogleTranslation = async (
+    source: LangCode<"source">, target: LangCode<"target">, query: string
+): Promise<TranslationResult> => {
+    if (!isValidCode(source, LanguageType.SOURCE) || !isValidCode(target, LanguageType.TARGET) ||
+        !query.trim() || encodeURIComponent(query).length > 7500)
+        throw new TranslationProviderError("Invalid or oversized Google translation request.", 400);
     try {
+        const body = translationBody(query, mapGoogleCode(source), mapGoogleCode(target));
         const { data } = await request(Endpoint.INFO).with({ body }).promise;
-        if (typeof data !== "string") return null;
-
-        for (const line of data.split("\n")) {
-            if (!line.trimStart().startsWith("[[")) continue;
-            const rows: unknown[] = JSON.parse(line);
-            const row = rows.find(item => Array.isArray(item) && item[0] === "wrb.fr" && item[1] === "MkEWBc");
-            if (!Array.isArray(row)) continue;
-
-            const result: Data = JSON.parse(row[2]);
-            const groups = result?.[1]?.[0];
-            if (!Array.isArray(groups) || !groups.length) return null;
-            const lines: string[] = [];
-            for (const group of groups) {
-                const parts = group?.[5];
-                if (!Array.isArray(parts) || !parts.length) return null;
-                let text = "";
-                for (const part of parts) {
-                    if (!Array.isArray(part) || typeof part[0] !== "string" || !part[0]) return null;
-                    if (text && part[2] === true) text += " ";
-                    text += part[0];
-                }
-                lines.push(text);
+        const result = readTranslationResponse(data);
+        const groups = result?.[1]?.[0];
+        if (!Array.isArray(groups) || !groups.length) throw Error();
+        const lines: string[] = [];
+        for (const group of groups) {
+            const parts = group?.[5];
+            if (!Array.isArray(parts) || !parts.length) throw Error();
+            let text = "";
+            for (const part of parts) {
+                if (!Array.isArray(part) || typeof part[0] !== "string" || !part[0]) throw Error();
+                if (text && part[2] === true) text += " ";
+                text += part[0];
             }
-            return lines.join("\n").trim() || null;
+            lines.push(text);
         }
-    } catch {
-        // Preserve the nullable API without retrying refusals or returning partial text.
-        return null;
+        const translation = lines.join("\n").trim();
+        if (!translation) throw Error();
+        // The text can be valid even when optional metadata has changed format.
+        let info: TranslationResult["info"] = null;
+        try { info = parseTranslationInfo(result, source); } catch { /* optional metadata */ }
+        return { translation, info };
+    } catch (error) {
+        const status = (error as { response?: { status?: number } })?.response?.status;
+        throw new TranslationProviderError("Google's anonymous translation service is unavailable or rate limited.",
+            status === 403 || status === 429 ? status : 502);
     }
-    return null;
 };

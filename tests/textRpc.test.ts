@@ -1,5 +1,6 @@
 import request from "../src/utils/request";
 import { getTranslationText } from "../src/text";
+import { getTranslation } from "../src";
 
 jest.mock("../src/utils/request", () => ({
     __esModule: true, default: jest.fn(), Endpoint: { INFO: "info" }
@@ -46,4 +47,12 @@ it("skips empty and oversized queries", async () => {
     expect(await getTranslationText("en", "fr", " ")).toBeNull();
     expect(await getTranslationText("en", "fr", "é".repeat(1300))).toBeNull();
     expect(transport).not.toHaveBeenCalled();
+});
+
+it("uses one RPC for combined translation and metadata even when another provider is configured", async () => {
+    process.env.LINGVA_TRANSLATION_PROVIDER = "libretranslate";
+    transport.mockReturnValue({ with: () => ({ promise: Promise.resolve({ data: frame([["Bonjour"]]) }) }) });
+    expect((await getTranslation("en", "fr", "Hello", "google-scraper")).translation).toBe("Bonjour");
+    expect(transport).toHaveBeenCalledTimes(1);
+    expect(process.env.LINGVA_TRANSLATION_PROVIDER).toBe("libretranslate");
 });

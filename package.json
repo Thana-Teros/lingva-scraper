@@ -1,6 +1,6 @@
 {
   "name": "lingva-scraper",
-  "version": "1.3.2",
+  "version": "1.4.0-integration.1",
   "description": "Google Translate scraper for Lingva Translate",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

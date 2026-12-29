@@ -1,5 +1,12 @@
 # Versions
 
+## 1.4.0-integration.1 (integration branch, unreleased)
+
+- Integrate Balrog57's Google RPC correction and retain the original nullable scraper APIs.
+- Share a single RPC response for combined text and metadata, support explicit per-request providers, and share TinyLD detection between the text and document paths.
+- Archive the exact published application dependency `archives/lingva-scraper-1.3.2.tgz`, SHA-256 `b99580bfe8578e59c34629f9fe8bb00b39c5c6bedc11d0b2cf105a0205ed1fbc`.
+- Integration package bundled in the application branch, SHA-256 `da9cbd1cf355126b8fd4e41bbd0a8706e6501fdbae2b0c74e7e08a58de0e45`.
+
 ## 1.3.2
 
 - Complement LibreTranslate's native autodetection using a local, independent TinyLD exact match for unambiguous short phrases such as `je t'aime`.

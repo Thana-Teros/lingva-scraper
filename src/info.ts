@@ -1,11 +1,24 @@
-import { translationBody } from "./utils/translationBody";
+import { readTranslationResponse, translationBody } from "./utils/translationBody";
 import { mapGoogleCode, LangCode } from "./utils/language";
 import request, { Endpoint } from "./utils/request";
 import * as parse from "./utils/parse";
-import { Boilerplate, Data } from "./utils/types";
+import { Data } from "./utils/types";
 import { TranslationInfo } from "./utils/interfaces";
 import { getConfiguredTranslation, translationProvider } from "./providers";
 import { isValidCode, LanguageType } from "./utils/language";
+
+export const parseTranslationInfo = (data: Data, source: LangCode<"source">): TranslationInfo => parse.undefinedFields({
+    detectedSource: source === "auto" ? parse.detected(data) : undefined,
+    typo: parse.typo(data),
+    pronunciation: {
+        query: parse.pronunciation.query(data),
+        translation: parse.pronunciation.translation(data)
+    },
+    definitions: parse.list.definitions(data),
+    examples: parse.list.examples(data),
+    similar: parse.list.similar(data),
+    extraTranslations: parse.list.translations(data)
+});
 
 /**
  * Retrieves the full translation information given a pair of languages and a query
@@ -29,25 +42,5 @@ export const getTranslationInfo = async (
 
     return request(Endpoint.INFO)
         .with({ body })
-        .doing(({ data }) => {
-            const resBoilerplate: Boilerplate = JSON.parse(data?.split("\n")?.[3]);
-            const resData: Data = JSON.parse(resBoilerplate?.[0]?.[2]);
-            if (!resData)
-                return;
-
-            return parse.undefinedFields({
-                detectedSource: source === "auto"
-                    ? parse.detected(resData)
-                    : undefined,
-                typo: parse.typo(resData),
-                pronunciation: {
-                    query: parse.pronunciation.query(resData),
-                    translation: parse.pronunciation.translation(resData)
-                },
-                definitions: parse.list.definitions(resData),
-                examples: parse.list.examples(resData),
-                similar: parse.list.similar(resData),
-                extraTranslations: parse.list.translations(resData),
-            });
-        });
+        .doing(({ data }) => parseTranslationInfo(readTranslationResponse(data), source));
 };

@@ -1,5 +1,5 @@
 import axios from "axios";
-import { getEnrichedTranslation, getPronunciationAudio } from "../src/server";
+import { getEnrichedTranslation, getPronunciationAudio, getTranslationWithDetection } from "../src/server";
 
 jest.mock("axios");
 const post = axios.post as jest.Mock;
@@ -59,4 +59,11 @@ it("detects a short, unambiguous French phrase locally and translates it explici
     expect(result.translation).toBe("i love you");
     expect(result.info?.detectedSource).toBe("fr");
     expect(post).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ source: "fr", target: "en" }), expect.any(Object));
+});
+
+it("shares the same detection with documents without a dictionary lookup", async () => {
+    post.mockResolvedValue({ data: { translatedText: "i love you" } });
+    const result = await getTranslationWithDetection("auto", "en", "je t'aime");
+    expect(result.info?.detectedSource).toBe("fr");
+    expect(post).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ source: "fr" }), expect.any(Object));
 });

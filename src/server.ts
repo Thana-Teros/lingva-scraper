@@ -197,16 +197,23 @@ const wiktionaryDictionary = async (source: LangCode, target: LangCode, word: st
     return result;
 };
 
-/** Retrieve provider translation plus independently sourced dictionary and IPA data. */
-export const getEnrichedTranslation = async (source: LangCode<"source">, target: LangCode<"target">, query: string): Promise<TranslationResult> => {
+/** Shared detection for interactive text and file translations. */
+export const getTranslationWithDetection = async (source: LangCode<"source">, target: LangCode<"target">, query: string,
+    provider = translationProvider()): Promise<TranslationResult> => {
     // TinyLD has an independent, offline language table. For an unambiguous
     // exact phrase match, it can avoid a restricted or mistaken native result.
     // Ambiguous or low-scoring guesses are left to LibreTranslate's detector.
-    const guesses = source === "auto" && translationProvider() === "libretranslate" ? detectAll(query) : [];
+    const guesses = source === "auto" && provider === "libretranslate" ? detectAll(query) : [];
     const certain = guesses.length === 1 && guesses[0].accuracy === 1 && isValidCode(guesses[0].lang, LanguageType.SOURCE)
         ? guesses[0].lang : undefined;
-    const result = await getTranslation(certain ?? source, target, query);
+    const result = await getTranslation(certain ?? source, target, query, provider);
     if (certain && result.info) result.info.detectedSource = certain;
+    return result;
+};
+
+/** Enrich an existing translation without making a second translation request. */
+export const enrichTranslation = async (source: LangCode<"source">, target: LangCode<"target">, query: string,
+    result: TranslationResult): Promise<TranslationResult> => {
     const detected = source === "auto" ? result.info?.detectedSource : source;
     const word = dictionaryWord(query);
     const mode = dictionaryMode();
@@ -234,3 +241,8 @@ export const getEnrichedTranslation = async (source: LangCode<"source">, target:
         }
     } };
 };
+
+/** Retrieve provider translation plus independently sourced dictionary and IPA data. */
+export const getEnrichedTranslation = async (source: LangCode<"source">, target: LangCode<"target">, query: string,
+    provider = translationProvider()): Promise<TranslationResult> =>
+    enrichTranslation(source, target, query, await getTranslationWithDetection(source, target, query, provider));
